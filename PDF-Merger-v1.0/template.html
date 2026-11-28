@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="/*CSP*/">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รวมไฟล์ PDF</title>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1b2236; --muted:#6b7490; --line:#e3e7f1;
+  --brand:#4f46e5; --brand2:#7c3aed; --ok:#16a34a; --warn:#d97706; --err:#dc2626; --accent:#ef4444;
+  --radius:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Kanit","Leelawadee UI","Noto Sans Thai",system-ui,sans-serif;
+  font-size:14px;line-height:1.45;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+button,input{font-family:inherit}
+/*FONTS*/
+body.lock{overflow:hidden}
+header{background:#fff;color:#000;padding:12px 24px;border-bottom:1px solid var(--line);flex:none}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:22px;font-weight:700;letter-spacing:.2px}
+header p{margin:0;color:#000;font-size:13px}
+.badge{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);padding:6px 12px;border-radius:999px;font-size:13px}
+.toolbar{display:flex;gap:10px;align-items:center}
+main.wrap{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;padding-top:16px}
+.toolbar .note{color:var(--muted);font-size:13px;margin-left:auto;background:var(--card);padding:8px 14px;border-radius:999px;border:1px solid var(--line)}
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:16px;padding-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;min-height:0;
+  box-shadow:0 6px 24px rgba(30,40,90,.06);display:flex;flex-direction:column;gap:9px}
+.card-head{display:flex;align-items:center;gap:10px}
+.num{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--brand2));
+  color:#fff;font-weight:700;display:grid;place-items:center}
+.card-head h2{margin:0;font-size:17px;flex:1}
+.status{font-size:12px;padding:3px 10px;border-radius:999px;background:#eef0f8;color:var(--muted)}
+.status.ok{background:#dcfce7;color:var(--ok)}
+.status.busy{background:#fef3c7;color:var(--warn)}
+.status.err{background:#fee2e2;color:var(--err)}
+.drop{flex:1;min-height:44px;display:grid;place-items:center;border:2px dashed #c9cfe4;border-radius:12px;padding:8px;text-align:center;color:var(--muted);
+  cursor:pointer;transition:.15s;background:#fafbff}
+.drop:hover,.drop.over{border-color:var(--brand);background:#f0efff;color:var(--brand)}
+.drop b{color:var(--ink)}
+.list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto;min-height:20px}
+.item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.item .idx{width:20px;color:var(--muted);font-size:12px;text-align:center}
+.item .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.item .pg{font-size:12px;color:var(--muted);white-space:nowrap}
+.icon{border:0;background:#f1f3fa;border-radius:8px;width:26px;height:26px;cursor:pointer;color:#4a5370;font-size:13px;line-height:1}
+.icon:hover{background:#e3e7f5}.icon.del:hover{background:#fee2e2;color:var(--err)}
+.icon:disabled{opacity:.35;cursor:default}
+.meter{height:8px;background:#eceff7;border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--brand2));transition:width .25s}
+.meter.full i{background:var(--warn)}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.field{display:flex;gap:8px}
+.field input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:inherit;background:#fff}
+.field input:focus{outline:2px solid #c7c3ff;border-color:var(--brand)}
+.dest{font-size:12px;color:var(--muted);min-height:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{border:0;border-radius:10px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer;transition:.15s}
+.btn.primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{background:#eef0fa;color:#3b4472}
+.btn.ghost:hover{background:#e1e5f6}
+.btn.light{background:#fff;color:var(--brand);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.actions{display:flex;gap:8px}
+.actions .btn{flex:1;padding:10px 8px;white-space:nowrap}
+.msg{font-size:13px;min-height:18px;line-height:1.3}
+.msg.err{color:var(--err)}.msg.ok{color:var(--ok)}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:#1b2236;color:#fff;
+  padding:10px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;font-size:14px;max-width:90vw;z-index:99}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ===== Popup จัดการไฟล์ ===== */
+.modal{position:fixed;inset:0;background:rgba(20,26,50,.55);backdrop-filter:blur(3px);z-index:50;
+  display:flex;align-items:center;justify-content:center;padding:20px}
+.modal[hidden]{display:none}
+.mbox{background:#fff;border-radius:20px;width:min(1180px,100%);height:min(860px,100%);display:flex;flex-direction:column;
+  box-shadow:0 30px 80px rgba(10,15,40,.4);overflow:hidden}
+.mhead{display:flex;align-items:center;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line)}
+.mhead .num{width:34px;height:34px}
+.mhead h3{margin:0;font-size:19px;flex:1}
+.mhead .icon{width:34px;height:34px;font-size:16px;border-radius:10px}
+.mbody{position:relative;flex:1;min-height:0;background:#f3f4f8}
+.mscroll{height:100%;overflow:auto;padding:18px 90px 24px 22px}
+.hint{display:flex;gap:8px;align-items:center;background:#e8f3ff;border:1px solid #6bb3f2;color:#245b8f;
+  border-radius:10px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:14px}
+.mcard{position:relative;background:#fff;border-radius:12px;padding:10px 10px 8px;border:2px solid transparent;
+  box-shadow:0 1px 4px rgba(30,40,90,.08);cursor:grab;user-select:none;transition:box-shadow .15s,transform .15s}
+.mcard:hover{box-shadow:0 6px 18px rgba(30,40,90,.16)}
+.mcard.dragging{opacity:.4}
+.mcard.dragover{border-color:var(--brand);transform:scale(1.03)}
+.thumb{height:150px;background:#f6f7fb;border-radius:8px;display:grid;place-items:center;overflow:hidden;position:relative}
+.thumb img{max-width:100%;max-height:100%;object-fit:contain;display:none;box-shadow:0 1px 4px rgba(0,0,0,.2);background:#fff;pointer-events:none}
+.thumb img.loaded{display:block}
+.thumb .ph{color:#aab1c9;font-weight:700;font-size:13px;letter-spacing:1px}
+.thumb img.loaded + .ph{display:none}
+.mname{margin-top:8px;font-size:13px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mpg{font-size:12px;color:var(--muted);text-align:center}
+.order{position:absolute;top:6px;left:6px;background:var(--brand);color:#fff;font-size:12px;font-weight:700;
+  min-width:22px;height:22px;border-radius:99px;display:grid;place-items:center;padding:0 6px;z-index:2}
+.mact{position:absolute;top:6px;right:6px;display:flex;gap:4px;opacity:0;transition:.15s;z-index:2}
+.mcard:hover .mact{opacity:1}
+.mact button{border:0;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.28);
+  cursor:pointer;font-size:12px;color:#3b4472;line-height:1}
+.mact button:hover{background:#eef0fa}
+.mact .rm:hover{background:var(--err);color:#fff}
+.mact button:disabled{opacity:.35;cursor:default}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:70px 10px}
+.empty b{display:block;font-size:17px;color:var(--ink);margin-bottom:6px}
+.fab{position:absolute;top:18px;right:20px;display:flex;flex-direction:column;gap:12px;align-items:center;z-index:5}
+.fabbtn{position:relative;width:48px;height:48px;border:0;border-radius:50%;background:var(--accent);color:#fff;
+  font-size:26px;cursor:pointer;box-shadow:0 4px 12px rgba(239,68,68,.45);display:grid;place-items:center;line-height:1;transition:.15s}
+.fabbtn:hover{filter:brightness(1.08);transform:scale(1.05)}
+.fabbtn.sort{width:42px;height:42px;background:#fff;color:#3b4472;font-size:13px;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.badge2{position:absolute;top:-6px;left:-6px;background:#1b2236;color:#fff;font-size:12px;font-weight:700;
+  min-width:22px;height:22px;border-radius:99px;display:grid;place-items:center;padding:0 5px;border:2px solid #f3f4f8}
+.mload{position:absolute;left:0;right:0;top:0;background:#fffbe6;color:#8a6100;text-align:center;font-size:13px;padding:6px;z-index:6}
+.mload[hidden]{display:none}
+.mfoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 22px;border-top:1px solid var(--line);background:#fff}
+.mfoot .info{color:var(--muted);font-size:14px}
+.mfoot .btns{display:flex;gap:10px}
+.mfoot .btn.primary{padding:11px 34px;font-size:16px}
+@media (max-width:1000px),(max-height:700px){
+  body{height:auto;min-height:100dvh;overflow:auto}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));grid-template-rows:none}
+  .card{min-height:300px}
+}
+@media (max-width:560px){.mscroll{padding:14px 14px 80px}.fab{top:auto;bottom:14px;flex-direction:row}}
+
+
+#confirm{z-index:80}
+.cbox{background:#fff;border-radius:18px;padding:26px 28px 22px;width:min(440px,100%);text-align:center;box-shadow:0 30px 80px rgba(10,15,40,.4)}
+.cbox .cicon{font-size:34px;line-height:1}
+.cbox h3{margin:8px 0 6px;font-size:19px}
+.cbox p{margin:0 0 20px;color:#3b4472;word-break:break-word}
+.cbox .btns{display:flex;gap:10px;justify-content:center}
+.cbox .btn{min-width:120px}
+.btn.danger{background:var(--err);color:#fff}
+.btn.danger:hover{filter:brightness(1.08)}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div><h1>📄 รวมไฟล์ PDF</h1><p>รวมได้พร้อมกัน 6 ชุด · ชุดละไม่เกิน 100 ไฟล์ · ทำงานในเครื่องคุณทั้งหมด</p></div>
+  <div class="toolbar">
+    <button class="btn primary" id="runAll">▶ รวมทุกชุดพร้อมกัน</button>
+    <button class="btn light" id="clearAll">🗑 เคลียร์ทุกชุด</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <div class="grid" id="grid"></div>
+</main>
+
+<!-- Popup จัดการไฟล์ -->
+<div class="modal" id="modal" hidden>
+  <div class="mbox" role="dialog" aria-modal="true">
+    <div class="mhead">
+      <div class="num" id="mnum">1</div>
+      <h3 id="mtitle">จัดการไฟล์</h3>
+      <button class="icon" id="mclose" title="ปิด">✕</button>
+    </div>
+    <div class="mbody">
+      <div class="mload" id="mload" hidden></div>
+      <div class="mscroll" id="mscroll">
+        <div class="hint">ⓘ ลากและวางไฟล์เพื่อจัดเรียงลำดับตามต้องการ — ไฟล์จะถูกรวมตามเลขลำดับที่แสดงบนการ์ด</div>
+        <div class="mgrid" id="mgrid"></div>
+      </div>
+      <div class="fab">
+        <button class="fabbtn" id="mAdd" title="เพิ่มไฟล์ PDF">＋<span class="badge2" id="mbadge">0</span></button>
+        <button class="fabbtn sort" id="mSort" title="เรียงตามชื่อ A→Z">A↓Z</button>
+      </div>
+    </div>
+    <div class="mfoot">
+      <span class="info" id="minfo"></span>
+      <div class="btns">
+        <button class="btn ghost" id="mcancel">ยกเลิก</button>
+        <button class="btn primary" id="mok">ตกลง</button>
+      </div>
+    </div>
+  </div>
+  <input type="file" id="mfile" accept="application/pdf,.pdf" multiple hidden>
+</div>
+<div class="modal" id="confirm" hidden>
+  <div class="cbox" role="alertdialog" aria-modal="true">
+    <div class="cicon">⚠️</div>
+    <h3>มีไฟล์ชื่อนี้อยู่แล้ว</h3>
+    <p id="cmsg"></p>
+    <div class="btns"><button class="btn ghost" id="cno">ยกเลิก</button><button class="btn danger" id="cyes">บันทึกทับ</button></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>/*PDFLIB*/</script>
+<script>/*PDFJS*/</script>
+<script type="text/plain" id="pdfworker">/*PDFWORKER*/</script>
+<script>
+(() => {
+  const SETS = 6, MAX_FILES = 100;
+  const { PDFDocument } = PDFLib;
+    const $ = (s, r=document) => r.querySelector(s);
+  const toastEl = $('#toast'); let tt;
+  const toast = t => { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(tt); tt = setTimeout(()=>toastEl.classList.remove('show'), 3600); };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  /* ---------- pdf.js (ทำภาพตัวอย่างหน้าแรก ออฟไลน์) ---------- */
+  let thumbsOK = true, workerUrl = '';
+  try { workerUrl = URL.createObjectURL(new Blob([$('#pdfworker').textContent], { type: 'text/javascript' })); }
+  catch (e) { thumbsOK = false; }
+
+  let thumbChain = Promise.resolve();
+  function queueThumb(f) {
+    if (!thumbsOK || f.thumb || f.thumbQ) return;
+    f.thumbQ = true;
+    thumbChain = thumbChain.then(async () => {
+      let task = null, worker = null;
+      try {
+        worker = new pdfjsLib.PDFWorker({ port: new Worker(workerUrl) });   // worker แยกต่อไฟล์ ปิดทิ้งทุกครั้ง
+        task = pdfjsLib.getDocument({
+          worker, data: f.bytes.slice(), verbosity: 0,
+          isEvalSupported: false,       // ปิดการ eval (ป้องกันช่องโหว่ CVE-2024-4367)
+          enableXfa: false, disableFontFace: true, useSystemFonts: false,
+          maxImageSize: 16777216, disableAutoFetch: true, disableStream: true, disableRange: true
+        });
+        const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 15000));
+        const pdf = await Promise.race([task.promise, timeout]);
+        const page = await Promise.race([pdf.getPage(1), timeout]);
+        const v0 = page.getViewport({ scale: 1 });
+        const scale = Math.min(300 / v0.width, 300 / v0.height);
+        const vp = page.getViewport({ scale });
+        const cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.floor(vp.width)); cv.height = Math.max(1, Math.floor(vp.height));
+        await Promise.race([page.render({ canvasContext: cv.getContext('2d'), viewport: vp, background: '#ffffff' }).promise, timeout]);
+        f.thumb = cv.toDataURL('image/jpeg', 0.85);
+        document.querySelectorAll(`img[data-id="${f.id}"]`).forEach(i => { i.src = f.thumb; i.classList.add('loaded'); });
+      } catch (e) { /* แสดงตัวแทน PDF แทน */ }
+      finally { try { task && task.destroy(); } catch (e) {} try { worker && worker.destroy(); } catch (e) {} }
+    });
+  }
+
+  /* ---------- อ่านไฟล์ ---------- */
+  let uid = 0;
+  const MAX_FILE_MB = 200, MAX_SET_MB = 800;
+  const bad = m => { const e = new Error(m); e.userMsg = m; return e; };
+  async function readPdf(file) {
+    if (file.size > MAX_FILE_MB * 1048576) throw bad(`ไฟล์ใหญ่เกิน ${MAX_FILE_MB} MB`);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    // ตรวจว่าเป็น PDF จริง (มี %PDF- ใน 1 KB แรก) ไม่เชื่อแค่นามสกุลไฟล์
+    if (!new TextDecoder('latin1').decode(bytes.subarray(0, 1024)).includes('%PDF-')) throw bad('ไม่ใช่ไฟล์ PDF จริง');
+    const doc = await PDFDocument.load(bytes);
+    return { id: ++uid, name: file.name, bytes, pages: doc.getPageCount(), thumb: null };
+  }
+  const isPdf = f => /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+
+  /* ---------- ชุดรวมไฟล์ (หน้าแรก) ---------- */
+  const sets = [];
+  const hasDirPicker = () => typeof window.showDirectoryPicker === 'function';
+  const hasSavePicker = () => typeof window.showSaveFilePicker === 'function';
+  function setDest(st, text, title) { const d = $('.dest', st.el); d.textContent = text; d.title = title || text; }
+  function defaultDest(st) {
+    if (st.dir) setDest(st, '📁 โฟลเดอร์: ' + st.dir.name);
+    else if (hasSavePicker() || hasDirPicker()) setDest(st, '💾 ที่บันทึก: จะเลือกตอนกดรวมไฟล์');
+    else setDest(st, '💾 ที่บันทึก: ดาวน์โหลดของเบราว์เซอร์', 'เบราว์เซอร์นี้เลือกที่บันทึกไม่ได้ — ใช้ Chrome หรือ Edge เปิดไฟล์นี้โดยตรง (ไม่ใช่ในหน้าพรีวิว) ไฟล์จะถูกดาวน์โหลดลงโฟลเดอร์ดาวน์โหลด');
+  }
+  const total = st => st.files.reduce((a, f) => a + f.pages, 0);
+  const cleanName = n => {
+    n = String(n || '').normalize('NFC').replace(/[\u0000-\u001f\u007f\\/:*?"<>|]/g, '_').trim()
+      .replace(/\.pdf$/i, '').replace(/^\.+/, '').replace(/[. ]+$/, '');
+    n = Array.from(n).slice(0, 120).join('').replace(/[. ]+$/, '');
+    if (!n) n = 'รวมไฟล์';
+    if (/^(con|prn|aux|nul|com[0-9]|lpt[0-9])$/i.test(n)) n = '_' + n;
+    return n + '.pdf';
+  };
+  function setMsg(st, t, cls='') { const m = $('.msg', st.el); m.textContent = t; m.className = 'msg ' + cls; }
+  function setStatus(st, t, cls='') { const s = $('.status', st.el); s.textContent = t; s.className = 'status ' + cls; }
+
+  function makeSet(n) {
+    const st = { n, files: [], dir: null, busy: false };
+    const el = document.createElement('section');
+    el.className = 'card';
+    el.innerHTML = `
+      <div class="card-head"><div class="num">${n}</div><h2>ชุดที่ ${n}</h2><span class="status">ว่าง</span></div>
+      <div class="drop"><b>เลือกไฟล์ PDF</b> หรือลากมาวางที่นี่<input type="file" accept="application/pdf,.pdf" multiple hidden></div>
+      <div><div class="meter"><i></i></div>
+        <div class="meta"><span class="count">0 / ${MAX_FILES} ไฟล์</span><span class="fc">รวม 0 หน้า</span></div></div>
+      <div class="field"><input class="oname" value="รวมไฟล์_${n}.pdf" placeholder="ชื่อไฟล์เอาต์พุต">
+        <button class="btn ghost pick" type="button" title="เลือกโฟลเดอร์ปลายทาง (ไม่สร้างไฟล์ใด ๆ จนกว่าจะกดรวมไฟล์) · ถ้าไม่เลือก จะเปิดหน้าต่างบันทึกตอนกดรวมไฟล์ เลือกได้ทุกที่รวมถึง Desktop/Documents/Downloads">เลือกโฟลเดอร์</button></div>
+      <div class="dest"></div>
+      <div class="actions">
+        <button class="btn ghost clear" type="button" disabled>🗑 เคลียร์ไฟล์</button>
+        <button class="btn ghost manage" type="button">✎ จัดการไฟล์</button>
+        <button class="btn primary go" type="button" disabled>รวมไฟล์</button></div>
+      <div class="msg"></div>`;
+    st.el = el;
+    const input = $('input[type=file]', el), drop = $('.drop', el);
+    drop.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => { const l = [...input.files]; input.value = ''; if (l.length) openModal(st, l); });
+    ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', ev => { const l = [...ev.dataTransfer.files]; if (l.length) openModal(st, l); });
+    $('.manage', el).onclick = () => openModal(st);
+    $('.clear', el).onclick = () => clearSet(st);
+    $('.go', el).onclick = () => run(st);
+    $('.pick', el).onclick = () => choose(st);
+    return st;
+  }
+
+  function clearSet(st) {
+    if (st.busy) return;
+    st.files = []; st.dir = null;
+    defaultDest(st);
+    $('.oname', st.el).value = `รวมไฟล์_${st.n}.pdf`;
+    setMsg(st, ''); render(st);
+  }
+
+  function render(st) {
+    const el = st.el, t = total(st);
+    const m = $('.meter', el); $('i', m).style.width = (st.files.length / MAX_FILES * 100) + '%';
+    m.classList.toggle('full', st.files.length >= MAX_FILES);
+    $('.count', el).textContent = `${st.files.length} / ${MAX_FILES} ไฟล์`;
+    $('.fc', el).textContent = `รวม ${t} หน้า`;
+    $('.go', el).disabled = st.busy || st.files.length < 1;
+    $('.clear', el).disabled = st.busy || !st.files.length;
+    if (!st.busy) setStatus(st, st.files.length ? 'พร้อม' : 'ว่าง', st.files.length ? 'ok' : '');
+  }
+
+  /* ---------- Popup จัดการไฟล์ ---------- */
+  const modal = $('#modal'), mgrid = $('#mgrid');
+  let M = null;            // { st, draft, asc, dragIdx, loading }
+
+  function openModal(st, newFiles) {
+    if (st.busy) return;
+    M = { st, draft: st.files.slice(), asc: true, dragIdx: null, loading: false };
+    $('#mnum').textContent = st.n;
+    $('#mtitle').textContent = `ชุดที่ ${st.n} — จัดการไฟล์ PDF`;
+    $('#mSort').title = 'เรียงตามชื่อ A→Z'; $('#mSort').textContent = 'A↓Z';
+    modal.hidden = false; document.body.classList.add('lock');
+    renderModal();
+    if (newFiles && newFiles.length) addToDraft(newFiles);
+  }
+
+  function closeModal() { modal.hidden = true; document.body.classList.remove('lock'); M = null; }
+
+  function renderModal() {
+    if (!M) return;
+    const d = M.draft; mgrid.innerHTML = '';
+    if (!d.length) {
+      mgrid.innerHTML = `<div class="empty"><b>ยังไม่มีไฟล์ในชุดนี้</b>กดปุ่ม ＋ สีแดงด้านขวา หรือลากไฟล์ PDF มาวางตรงนี้</div>`;
+    }
+    d.forEach((f, i) => {
+      const c = document.createElement('div');
+      c.className = 'mcard'; c.draggable = true;
+      c.innerHTML = `
+        <span class="order">${i+1}</span>
+        <div class="mact">
+          <button class="lf" title="เลื่อนไปก่อนหน้า" ${i===0?'disabled':''}>←</button>
+          <button class="rt" title="เลื่อนไปถัดไป" ${i===d.length-1?'disabled':''}>→</button>
+          <button class="rm" title="ลบไฟล์นี้">✕</button>
+        </div>
+        <div class="thumb"><img data-id="${f.id}" alt=""><span class="ph">PDF</span></div>
+        <div class="mname"></div>
+        <div class="mpg">${f.pages} หน้า</div>`;
+      const nm = $('.mname', c); nm.textContent = f.name; nm.title = f.name;
+      const img = $('img', c);
+      if (f.thumb) { img.src = f.thumb; img.classList.add('loaded'); } else queueThumb(f);
+      $('.lf', c).onclick = () => { [d[i-1], d[i]] = [d[i], d[i-1]]; renderModal(); };
+      $('.rt', c).onclick = () => { [d[i+1], d[i]] = [d[i], d[i+1]]; renderModal(); };
+      $('.rm', c).onclick = () => { d.splice(i, 1); renderModal(); };
+      c.addEventListener('dragstart', ev => { M.dragIdx = i; c.classList.add('dragging'); ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', String(i)); });
+      c.addEventListener('dragend', () => { M.dragIdx = null; renderModal(); });
+      c.addEventListener('dragover', ev => { if (M.dragIdx !== null) { ev.preventDefault(); c.classList.add('dragover'); } });
+      c.addEventListener('dragleave', () => c.classList.remove('dragover'));
+      c.addEventListener('drop', ev => {
+        if (M.dragIdx === null) return;          // ไฟล์จากเครื่อง → ให้ตัวรับด้านนอกจัดการ
+        ev.preventDefault(); ev.stopPropagation();
+        const from = M.dragIdx; M.dragIdx = null;
+        if (from !== i) { const [x] = d.splice(from, 1); d.splice(i, 0, x); }
+        renderModal();
+      });
+      mgrid.appendChild(c);
+    });
+    $('#mbadge').textContent = d.length;
+    $('#minfo').textContent = `${d.length} / ${MAX_FILES} ไฟล์ · รวม ${d.reduce((a, f) => a + f.pages, 0)} หน้า`;
+  }
+
+  async function addToDraft(list) {
+    if (!M || M.loading) return;
+    const mm = M;
+    list = list.filter(isPdf);
+    if (!list.length) return toast('กรุณาเลือกเฉพาะไฟล์ PDF');
+    mm.loading = true;
+    const ld = $('#mload'); ld.hidden = false;
+    let skipped = 0, i = 0;
+    for (const f of list) {
+      i++; ld.textContent = `กำลังอ่านไฟล์ ${i} / ${list.length} …`;
+      if (mm.draft.length >= MAX_FILES) { toast(`ชุดที่ ${mm.st.n} ครบ ${MAX_FILES} ไฟล์แล้ว — ข้ามไฟล์ที่เหลือ`); break; }
+      if (mm.draft.reduce((a, x) => a + x.bytes.length, 0) + f.size > MAX_SET_MB * 1048576) { toast(`ชุดนี้ขนาดรวมเกิน ${MAX_SET_MB} MB — ข้ามไฟล์ที่เหลือ`); break; }
+      try { mm.draft.push(await readPdf(f)); }
+      catch (e) { skipped++; toast(`เปิด "${f.name}" ไม่ได้ — ${(e && e.userMsg) || 'ไฟล์เสียหรือมีรหัสผ่าน'}`); }
+      if (M !== mm) return;   // popup ถูกปิดระหว่างอ่าน
+    }
+    mm.loading = false; ld.hidden = true;
+    if (M === mm) renderModal();
+  }
+
+  $('#mAdd').onclick = () => $('#mfile').click();
+  $('#mfile').addEventListener('change', e => { const l = [...e.target.files]; e.target.value = ''; if (l.length) addToDraft(l); });
+  $('#mSort').onclick = () => {
+    if (!M) return;
+    const k = M.asc ? 1 : -1;
+    M.draft.sort((a, b) => k * a.name.localeCompare(b.name, 'th', { numeric: true, sensitivity: 'base' }));
+    M.asc = !M.asc;
+    $('#mSort').title = M.asc ? 'เรียงตามชื่อ A→Z' : 'เรียงตามชื่อ Z→A';
+    $('#mSort').textContent = M.asc ? 'A↓Z' : 'Z↓A';
+    renderModal();
+  };
+  // ลากไฟล์จากเครื่องมาวางใน popup
+  const ms = $('#mscroll');
+  ms.addEventListener('dragover', ev => { if (ev.dataTransfer && [...ev.dataTransfer.types].includes('Files')) ev.preventDefault(); });
+  ms.addEventListener('drop', ev => {
+    if (ev.dataTransfer && ev.dataTransfer.files.length) { ev.preventDefault(); addToDraft([...ev.dataTransfer.files]); }
+  });
+  $('#mok').onclick = () => {
+    if (!M) return;
+    if (M.loading) return toast('กำลังอ่านไฟล์อยู่ รอสักครู่…');
+    const st = M.st; st.files = M.draft.slice();
+    closeModal(); setMsg(st, ''); render(st);
+  };
+  const cancel = () => { if (M) closeModal(); };
+  $('#mcancel').onclick = cancel; $('#mclose').onclick = cancel;
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && M) cancel(); });
+
+  /* ---------- จำตำแหน่งล่าสุด (หน้าต่างเลือกเปิดที่เดิม) ---------- */
+  let lastDir = null, lastFile = null;
+  const idbOpen = () => new Promise((res, rej) => { const q = indexedDB.open('pdfmerge-prefs', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  const idbGet = async k => { const db = await idbOpen(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); };
+  const idbSet = async (k, v) => { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); };
+  (async () => { try { lastDir = (await idbGet('lastDir')) || null; lastFile = (await idbGet('lastFile')) || null; } catch (e) {} })();
+
+  /* ---------- เลือกโฟลเดอร์ (ไม่สร้างไฟล์ใด ๆ ตอนเลือก) ---------- */
+  // คืนค่า 'ok' | 'abort' | 'error'
+  async function choose(st) {
+    if (!hasDirPicker()) { defaultDest(st); toast('เบราว์เซอร์นี้เลือกโฟลเดอร์ไม่ได้ — ใช้ Chrome หรือ Edge เปิดไฟล์นี้โดยตรง'); return 'error'; }
+    const base = { id: 'pdfmerge-out', mode: 'readwrite' };
+    try {
+      let dir;
+      try { dir = await window.showDirectoryPicker(lastDir ? { ...base, startIn: lastDir } : base); }
+      catch (e) { if (!e || e.name === 'AbortError' || !lastDir) throw e; dir = await window.showDirectoryPicker(base); }
+      st.dir = dir; lastDir = dir; idbSet('lastDir', dir).catch(() => {});
+      defaultDest(st);
+      return 'ok';
+    } catch (e) {
+      if (e && e.name === 'AbortError') return 'abort';
+      setDest(st, `📁 เลือกโฟลเดอร์ไม่ได้ (${e && e.name}) — จะถามที่บันทึกตอนกดรวมไฟล์`, `${e && e.name}: ${e && e.message}`);
+      toast('เลือกโฟลเดอร์นี้ไม่ได้ — กดรวมไฟล์เพื่อเลือกที่บันทึกได้ทุกที่');
+      return 'error';
+    }
+  }
+
+  /* ---------- ถามก่อนบันทึกทับ (ถามทีละรายการ) ---------- */
+  let confirmChain = Promise.resolve();
+  function askOverwrite(folder, name) {
+    const p = confirmChain.then(() => new Promise(res => {
+      const m = $('#confirm');
+      $('#cmsg').innerHTML = `ในโฟลเดอร์ “${esc(folder)}” มีไฟล์ “${esc(name)}” อยู่แล้ว<br>ต้องการบันทึกทับไฟล์เดิมหรือไม่?`;
+      m.hidden = false; $('#cno').focus();
+      const key = e => { if (e.key === 'Escape') done(false); };
+      const done = v => { m.hidden = true; $('#cyes').onclick = $('#cno').onclick = null; document.removeEventListener('keydown', key); res(v); };
+      document.addEventListener('keydown', key);
+      $('#cyes').onclick = () => done(true); $('#cno').onclick = () => done(false);
+    }));
+    confirmChain = p.catch(() => {});
+    return p;
+  }
+
+  /* ---------- รวมไฟล์ ---------- */
+  async function run(st, opts = {}) {
+    if (st.busy || !st.files.length) return false;
+    let name = cleanName($('.oname', st.el).value);
+    let useDir = false, fileHandle = null;
+    if (st.dir && hasDirPicker()) {
+      useDir = true;
+    } else if (hasSavePicker()) {
+      // ยังไม่ได้เลือกโฟลเดอร์ → เปิดหน้าต่างบันทึกตอนกดรวมไฟล์ (เลือกได้ทุกที่ ตั้งชื่อในหน้าต่างได้)
+      // ไฟล์จะถูกสร้างตอนนี้เท่านั้น ไม่มีไฟล์เปล่าค้างก่อนกดรวม · ระบบของเบราว์เซอร์จะถามเองถ้าชื่อซ้ำ
+      if (opts.noPrompt) { setMsg(st, 'กรุณากด “เลือกโฟลเดอร์” หรือกดปุ่มรวมไฟล์ที่ชุดนี้โดยตรง', 'err'); return false; }
+      try {
+        const o = { id: 'pdfmerge-out-file', suggestedName: name, types: [{ description: 'PDF', accept: { 'application/pdf': ['.pdf'] } }] };
+        if (lastFile) o.startIn = lastFile;
+        try { fileHandle = await window.showSaveFilePicker(o); }
+        catch (e) { if (!e || e.name === 'AbortError' || !lastFile) throw e; delete o.startIn; fileHandle = await window.showSaveFilePicker(o); }
+        name = fileHandle.name; $('.oname', st.el).value = name;
+        lastFile = fileHandle; idbSet('lastFile', fileHandle).catch(() => {});
+      } catch (e) {
+        if (e && e.name === 'AbortError') { setMsg(st, 'ยกเลิก — ยังไม่ได้เลือกที่บันทึก'); return false; }
+        toast('เปิดหน้าต่างบันทึกไม่ได้ — จะดาวน์โหลดไฟล์แทน');
+      }
+    }
+    if (useDir) {
+      let exists = false;
+      try { await st.dir.getFileHandle(name); exists = true; }
+      catch (e) {
+        if (e && e.name === 'NotFoundError') exists = false;
+        else if (e && e.name === 'TypeError') { setMsg(st, 'ชื่อไฟล์ไม่ถูกต้อง กรุณาเปลี่ยนชื่อ', 'err'); return false; }
+        else if (e && e.name === 'TypeMismatchError') { setMsg(st, 'มีโฟลเดอร์ชื่อนี้อยู่แล้ว กรุณาเปลี่ยนชื่อไฟล์', 'err'); return false; }
+        else { st.dir = null; defaultDest(st); setMsg(st, `เข้าถึงโฟลเดอร์ไม่ได้ (${e && e.name}) กรุณาเลือกโฟลเดอร์ใหม่`, 'err'); return false; }
+      }
+      if (exists && !(await askOverwrite(st.dir.name, name))) { setMsg(st, 'ยกเลิก — ไม่ได้บันทึกทับไฟล์เดิม'); return false; }
+    }
+    st.busy = true; render(st); setStatus(st, 'กำลังรวม…', 'busy'); setMsg(st, '');
+    let ok = false;
+    try {
+      const out = await PDFDocument.create();
+      for (const f of st.files) {
+        const src = await PDFDocument.load(f.bytes);
+        const pages = await out.copyPages(src, src.getPageIndices());
+        pages.forEach(p => out.addPage(p));
+      }
+      const data = await out.save();
+      const blob = new Blob([data], { type: 'application/pdf' });
+      let saved = false;
+      if (fileHandle) {
+        try {
+          const w = await fileHandle.createWritable(); await w.write(blob); await w.close();
+          setMsg(st, `✔ รวมเสร็จ ${out.getPageCount()} หน้า → บันทึกเป็น ${fileHandle.name}`, 'ok'); saved = true;
+        } catch (e) { toast('บันทึกไฟล์ที่เลือกไม่ได้ — ดาวน์โหลดไฟล์แทน'); }
+      } else if (useDir) {                       // สร้างไฟล์จริงตอนนี้เท่านั้น
+        try {
+          const fh = await st.dir.getFileHandle(name, { create: true });
+          const w = await fh.createWritable(); await w.write(blob); await w.close();
+          setMsg(st, `✔ รวมเสร็จ ${out.getPageCount()} หน้า → โฟลเดอร์ “${st.dir.name}” ไฟล์ ${name}`, 'ok'); saved = true;
+        } catch (e) { toast('บันทึกลงโฟลเดอร์ไม่ได้ — ดาวน์โหลดไฟล์แทน'); }
+      }
+      if (!saved) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        setMsg(st, `✔ รวมเสร็จ ${out.getPageCount()} หน้า → ดาวน์โหลดเป็น ${name}`, 'ok');
+      }
+      setStatus(st, 'เสร็จแล้ว', 'ok'); toast(`ชุดที่ ${st.n} รวมเสร็จแล้ว — กด "เคลียร์ไฟล์" เพื่อเริ่มชุดใหม่`);
+      ok = true;
+    } catch (e) {
+      setMsg(st, 'ผิดพลาด: ' + (e && e.message || e), 'err'); setStatus(st, 'ผิดพลาด', 'err');
+    }
+    st.busy = false; $('.go', st.el).disabled = !st.files.length; $('.clear', st.el).disabled = !st.files.length;
+    return ok;
+  }
+
+  const grid = $('#grid');
+  for (let i = 1; i <= SETS; i++) { const s = makeSet(i); sets.push(s); grid.appendChild(s.el); render(s); defaultDest(s); }
+
+  $('#runAll').onclick = async () => {
+    const ready = sets.filter(s => s.files.length && !s.busy);
+    if (!ready.length) return toast('ยังไม่มีชุดที่พร้อมรวม');
+    if (hasDirPicker() || hasSavePicker()) {
+      const miss = ready.filter(s => !s.dir).map(s => s.n);
+      if (miss.length) toast(`ชุดที่ ${miss.join(', ')} ยังไม่ได้เลือกโฟลเดอร์ — จะข้ามชุดเหล่านี้ (กดรวมไฟล์ที่ชุดนั้นโดยตรงได้)`);
+    }
+    for (const s of ready) await run(s, { noPrompt: true });
+  };
+  $('#clearAll').onclick = () => sets.forEach(clearSet);
+})();
+</script>
+</body>
+</html>
